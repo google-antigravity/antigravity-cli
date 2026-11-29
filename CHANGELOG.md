@@ -4,6 +4,15 @@
 
 The terminal-first surface to interact with Antigravity agents. Stay in your flow without context switching.
 
+## 1.5.20
+
+- Added `agy conversations compact` to shrink idle saved conversations by deduplicating repeated turn metadata while keeping the original files as backups, with `--dry-run`, `--yes`, `--undo`, and `--delete-backups` to preview, restore, or free backup space; `agy conversations list` now reports backup disk usage and `agy conversations clean` removes backups alongside deleted conversations.
+- Improved `/config` by collapsing multi-setting groups (`Editor Mode` and `Voice`) into single summary rows that open `Settings › <Group>` sub-pages with `Enter` or `→` (and return with `Esc`), while typing in the root search box still searches every nested setting directly.
+- Improved custom models (`customModels` entries and model URLs such as `gemini-api://...`) to accept `xhigh` and `max` reasoning efforts via `--effort` and `thinkingLevel`, and mapped `max` in the Gemini Developer API request codec instead of rejecting it locally.
+- Fixed `agy acp` listing conversations saved by other apps (such as the Antigravity desktop app) in `session/list` and accepting them in `session/load` and `session/resume` only to fail with `trajectory not found` on the next prompt; `session/list` now hides other apps' sessions and `session/load` and `session/resume` reject them upfront with JSON-RPC error `-32002`.
+- Fixed headless sessions (`-p` and `--input-format stream-json`) silently starting a new conversation with exit code `0` when passed an unknown `--conversation` ID; they now exit immediately with a non-zero `conversation "<id>" not found` error before creating a session.
+- Fixed inline rendering mode erasing reprinted conversation lines when the CLI clears and redraws the conversation without a terminal resize, such as after changing the color scheme in `/config`.
+
 ## 1.5.19
 
 - Added `agy conversations list` to show saved conversations and their disk usage, and `agy conversations clean` (with `--dry-run`, `--older-than`, `--keep-recent`, `--min-size`, or explicit conversation IDs) to delete old or oversized conversations together with their subagents.
