@@ -23,7 +23,7 @@ The terminal-first surface to interact with Antigravity agents. Stay in your flo
 - Fixed sandboxed shell commands failing to start when `read_file` or `write_file` permission rules use relative paths (such as `.env` or `.git/`) or unsupported glob and symlink patterns by resolving relative paths against workspace roots and filtering unsupported entries.
 - Fixed a crash during Google Cloud Application Default Credentials (ADC) authentication when loaded credentials lack a token source or return an empty token, returning an error instead.
 - Fixed custom `hooks.json` command hooks omitting `rootConversationId` (including inside subagents) and `PostToolUse result` fields from their JSON input payloads.
-- Fixed subagents stopping idle without reporting back to their parent conversation after sending a message to a child subagent, a peer agent, or `@children`.
+- Fixed subagents stopping idle without reporting back to their parent conversation after sending a message to a child subagent or a peer agent.
 - Fixed dynamically defined subagents ignoring the stop-hook continuation limit (default 10) and looping indefinitely when a stop hook repeatedly blocked completion.
 - Fixed `run_workflow` child agents deadlocking, running read-only, or failing to initialize when invoked inside an Orchestrator (plan-and-execute) session.
 - Fixed headless runs and session usage/cost totals missing active `run_workflow` child agents by linking workflow worker conversations to their parent session.
