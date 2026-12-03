@@ -4,6 +4,28 @@
 
 The terminal-first surface to interact with Antigravity agents. Stay in your flow without context switching.
 
+## 1.5.23
+
+- Added an `adaptive` option to `Color Scheme` in `/config` (and `colorScheme: "adaptive"` in `settings.json`) that automatically switches between configurable `Light` and `Dark` color schemes (`lightColorScheme` and `darkColorScheme`, defaulting to `light` and `dark`) when your terminal's background changes.
+- Added support for the standard ACP `session/fork` method in `agy acp` (advertised via `sessionCapabilities.fork` in `initialize`), letting clients branch an existing conversation into a new active session that is immediately ready for prompts without replaying inherited history.
+- Added `!` bash mode support in `--remote-agent` sessions, running commands in a fresh remote sandbox terminal with streamed output and cancellation.
+- Improved `agy plugin validate` to support Agent Plugins 1.1.0 manifests, validating `mcp.json` against the declared specification version and checking 1.1.0 portable `hooks.json` files (including `UserPromptSubmit` and missing local script paths).
+- Improved `Editor Mode` in `/config` to stay as a directly editable row while set to `default`, opening the `Editor Mode` sub-page only when switched to `vim` and returning to the top-level row when switched back.
+- Improved standalone `AGENTS.md` and `GEMINI.md` workspace rule files to read optional YAML frontmatter `description` (or `summary`) fields so the agent sees rule summaries when large rule sets exceed the rules budget and are listed as pointers.
+- Fixed mouse wheel and trackpad scrolling in `full screen (altscreen)` rendering mode feeling sluggish or accelerating unpredictably; scroll events now coalesce cleanly and advance 3 lines per tick while bottom panels such as `/help` continue stepping one item per tick.
+- Fixed expanding a `/btw` side-question card with `Tab` pushing the prompt, queued messages, running task tray, or status line off screen, made long tool-step trails on `/btw` cards scrollable, and hid `/btw` temporarily while another command panel is open.
+- Fixed editing shared permission rules in `/permissions` erasing unrecognized fields from `~/.gemini/config.json` and failing to save shared rules on fresh CLI-only installs where `config.json` did not yet exist.
+- Fixed permission prompts raised by a user `Ask` rule or a `force_ask` hook saving persistent allow rules or broader targets; approvals now apply only to that single call (preserving conversation-scoped allows for `Ask` rules), and compound commands enforce the `Ask` rule of any protected subcommand.
+- Fixed `agy acp` returning error code `-32602` (invalid params) instead of `-32002` (resource not found) when `session/prompt`, `session/set_model`, `session/set_mode`, or `session/set_config_option` is called with an unknown `sessionId`, and validated the session before checking option IDs in `session/set_config_option`.
+- Fixed reasoning models repeatedly failing output retries when internal thinking exhausted the output token limit; retry guidance and the exhausted-retry message now explicitly cover combined reasoning and output tokens.
+- Fixed interactive input prompts (elicitations) from stateless HTTP MCP servers failing or being dropped when the server omits or changes its progress token by binding elicitation requests directly to the active tool call.
+- Fixed Remote Control sending spurious completion push notifications when you cancel a turn or when subagents and other background trajectories finish; completion notifications now fire only for your main conversation once its running subagents have finished.
+- Fixed editing an unsandboxed command approval prompt in the Remote Control browser view to save a command prefix (such as shortening `python3 -c "..."` to `python3`) being rejected when the command contained an inline script or redirection.
+- Fixed long unbroken tokens (such as URLs and import paths) clipping horizontally instead of wrapping in the file viewer in the Remote Control browser view.
+- Fixed the Review pane freezing on repositories with thousands of changed or untracked files in the Remote Control browser view by showing 200 rows initially with a `"Show N more"` button.
+- Fixed Markdown heading and footnote fragment links jumping to matching IDs in earlier messages or nested previews instead of the current document in the Remote Control browser view.
+- Fixed tapping the model picker or other message-box menus doing nothing while the composer is focused on touch devices using the desktop layout (such as unfolded foldables) in the Remote Control browser view, and enlarged touch targets for footer pickers and menu rows.
+
 ## 1.5.22
 
 - Added the `agy usage` subcommand to check account quota from the command line without starting a conversation, matching `agy -p "/usage"` across terminal, piped, and structured output with `--output-format` (`text`, `json`, `stream-json`) and `--json`.
