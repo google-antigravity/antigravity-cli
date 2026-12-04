@@ -4,6 +4,45 @@
 
 The terminal-first surface to interact with Antigravity agents. Stay in your flow without context switching.
 
+## 1.5.24
+
+- Added the `/theme` slash command to open the `Color Scheme` picker directly with live preview, or switch schemes immediately with `/theme <scheme>` and tab completion.
+- Added voice dictation support (`/voice`, `/record`, and dictation shortcuts) in `--remote-agent` sessions.
+- Added Kitty graphics protocol (inline images) and 24-bit truecolor support for the Rex terminal emulator, including over SSH when `COLORTERM` is unset and inside `/swarm board`.
+- Improved `--remote-agent` sessions to route all slash commands and skills through the remote agent instead of falling back to local ones, surfacing remote built-in commands and grouping `/skills` into remote workspace, personal, cloud plugin, remote, and built-in sections.
+- Improved startup latency and capability detection over SSH by batching terminal identity probes into a single cached round trip with a timeout.
+- Improved prompt-budget truncation for customizations (rules, skills, workflows, agents, and MCP tools) to evict lower-precedence global (`~/.gemini`) entries before workspace entries and isolate same-named customizations across scopes.
+- Improved memory usage and responsiveness when opening, resuming, or polling long conversations by keeping historical step scans from evicting the active step cache or pinning all historical execution metadata in memory.
+- Improved multi-repo project listing and Git branch loading when running the CLI as a Remote Control host by inspecting repositories in parallel.
+- Fixed non-strict CLI modes (`default`, `accept-edits`, and `auto`) bypassing built-in protections on sensitive workspace paths (such as `.env`, `.git`, `.vscode`, and `~/.gemini`), explicit user `Ask` rules, and `force_ask` hooks during file reads and writes.
+- Fixed interactive and print-mode (`-p`) CLI launches automatically resuming unrelated interrupted conversations from previous sessions in the background; restart auto-resume now runs only in headless server modes.
+- Fixed raw terminal escape sequences (such as mouse hover events or `Ctrl+C`/`Ctrl+D` key-release codes) leaking into your shell prompt on exit by disabling active terminal input modes and draining in-flight replies before quitting.
+- Fixed mid-turn HTTP 403 errors (such as account suspension or billing action notices) hiding appeal links or displaying raw streaming error payloads instead of the actionable error message and link.
+- Fixed `/config` search ignoring visible option labels (such as searching `inline`, `altscreen`, `adaptive`, `tokyo`, or `emacs`) so typing an option name matches its setting row.
+- Fixed concurrent permission rule edits or project switches dropping changes or mixing rules across projects, and fixed adding a permission rule under `--settings` clearing empty session permission lists.
+- Fixed enterprise admin MCP allowlists (`mcp_allowlist`) ignoring remote servers configured with `serverUrl` or `server_url` and failing open instead of failing closed when allowlist JSON is malformed.
+- Fixed `agy plugin import` overwriting an already-imported local plugin's files on disk before checking whether it was already imported when `--force` is omitted.
+- Fixed updating account metadata with file-based OAuth token storage wiping credentials saved in the legacy token file format.
+- Fixed a crash in `/mcp` when opening or reloading the panel after the MCP server list shrinks while scrolled down.
+- Fixed `/agents` triggering an unnecessary conversation fork when pressing `Esc` after switching back to the default agent.
+- Fixed prompt history silently dropping long truncated entries (over 8 KB) across restarts and splitting multi-byte UTF-8 characters at the truncation boundary.
+- Fixed multi-byte UTF-8 characters (such as CJK text and emoji) being corrupted when truncating long workspace paths in `/resume` and checkpoint summaries in `/context` (which now also strip raw newlines and escape sequences).
+- Fixed custom `statusLine` commands briefly reverting to stale output or errors when an older superseded run finished out of order.
+- Fixed artifact outlines misparsing code comments inside fenced code blocks or CRLF files as headings.
+- Fixed code blocks in the artifact viewer rendering blank instead of falling back to plain text when syntax highlighting fails.
+- Fixed ANSI line wrapping dropping trailing escape sequences and replaying non-SGR control sequences onto wrapped lines.
+- Fixed agent responses rendering an empty `Sources:` block when all citations lack URIs.
+- Fixed background conversation listing and startup summary reconciliation blocking new or opened conversations on large conversation histories.
+- Fixed deleting conversations failing to remove artifact directories containing read-only files or racing with active executors and subagents.
+- Fixed a single 0-byte or truncated JSON file from an interrupted write breaking subagent tracking or agent message loading for a conversation by automatically quarantining corrupt files.
+- Fixed local skill, plugin, and agent discovery saturating CPU and timing out in directories with many entries by bounding concurrent filesystem probes.
+- Fixed `/swarm` board lookup races where a canceled poll or concurrent lookup could fail `Create` or `Join` calls with `context.Canceled` or `"a swarm is being created or opened"`.
+- Fixed clicking inside an open inline comment editor in the file viewer clearing the editing caret and right-clicking inside inline comments showing stale code context-menu items in the Remote Control browser view.
+- Fixed voice dictation leaking live microphone tracks when canceled before startup finishes, continuing to stream silence after unplugging a microphone or revoking permission, and recording silence from multi-channel USB audio interfaces feeding channel 2 in the Remote Control browser view.
+- Fixed submitting a message while microphone startup is pending leaving dictation recording into the cleared composer, and stopped `Ctrl+M` from starting dictation while the composer is hidden, unfocused, or covered by a modal such as Settings in the Remote Control browser view.
+- Fixed switching between Settings screens on desktop retaining the previous screen's scroll offset instead of starting at the top in the Remote Control browser view.
+- Fixed pressing `ArrowLeft`, `ArrowRight`, or `Shift`+Arrow after selecting across an `@`-mention chip (such as after Select All) snapping the cursor beside the chip instead of moving to the edge of the selection in the Remote Control browser view.
+
 ## 1.5.23
 
 - Added an `adaptive` option to `Color Scheme` in `/config` (and `colorScheme: "adaptive"` in `settings.json`) that automatically switches between configurable `Light` and `Dark` color schemes (`lightColorScheme` and `darkColorScheme`, defaulting to `light` and `dark`) when your terminal's background changes.
