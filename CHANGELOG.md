@@ -4,6 +4,40 @@
 
 The terminal-first surface to interact with Antigravity agents. Stay in your flow without context switching.
 
+## 1.5.25
+
+- Added opt-in Kitty graphics protocol passthrough inside `tmux` (3.3+ with `set -g allow-passthrough on`) when `AGY_CLI_GRAPHICS=kitty` is set, enabling inline artifact images, diagrams, math, and `/swarm board` images locally and over SSH.
+- Added an optional `Setup Script` step when creating or editing cloud projects in `/projects` during `--remote-agent` sessions, letting you preview, edit `setup.sh` in your configured editor, or clear the script while keeping existing project settings intact.
+- Added `autoReview` metadata in `agy acp` (advertised via `agentCapabilities._meta.antigravity.autoReview` in `initialize` and attached to `tool_call` notifications and `session/request_permission` requests in `auto` and `accept-edits` modes) so ACP clients can distinguish auto-approved tool calls from escalated ones and inspect the escalation trigger.
+- Changed the terminal graphics override environment variable from `CLI_GRAPHICS` to `AGY_CLI_GRAPHICS` (`kitty`, `iterm2`, or `off`/`none`/`false`/`0`); `CLI_GRAPHICS` is no longer read.
+- Changed user and workspace `PreToolUse` hooks in `hooks.json` to fail open on execution errors (missing binaries, timeouts, invalid JSON, or unrecognized decisions) instead of blocking every matching tool call; safety gates must now exit `0` with `{"decision": "deny"}`, while explicit policy decisions and organization-required hooks remain fail-closed.
+- Improved `/theme` so navigating options live-previews the hovered color scheme across the entire CLI without saving to disk and restores the previous scheme when you press `Esc`.
+- Improved SSH terminal capability detection by expanding 24-bit truecolor detection (when `COLORTERM` is unset) to 15 terminals (adding iTerm2, WezTerm, Alacritty, Konsole, foot, Warp, and VTE-based terminals) even with `AGY_CLI_GRAPHICS=off` or inside `shpool` and `zellij`, batching terminal background detection into the single startup round trip, and fixing macOS `/dev/tty` probe failures and swallowed startup keystrokes.
+- Improved `agy plugin validate` to check plugin MCP server tool-name prefixes (`mcp_<plugin>_<server>_`) against the 64-character and character-set limits, reporting errors when a prefix prevents tools from loading and warnings when little room remains for tool names.
+- Improved `/swarm` coordination reliability by rejecting unquoted placeholder mentions (such as `@mention` or `@name`) and warning on unknown, killed, or inactive member `@mentions` in swarm posts and briefs instead of silently stalling.
+- Improved multimodal requests on consumer and Vertex AI pay-as-you-go accounts by including video, audio, spreadsheet, Office document, and tool-response media processing and resolution metadata that external builds previously dropped.
+- Improved the organization prepaid AI credits exhausted banner in the Remote Control browser view with updated copy (`"Organization prepaid AI credits are empty"`) and a `"Learn more"` link to prepaid credits documentation.
+- Fixed OAuth sign-in and API requests timing out on Windows and macOS when an OS system proxy is configured without `HTTP_PROXY` or `HTTPS_PROXY` environment variables by falling back to system proxy settings while continuing to honor explicit proxy variables, `NO_PROXY`, and loopback bypasses.
+- Fixed interactive keyring token refreshes deleting an existing fallback OAuth token file, which previously caused background `agy remote-control` daemons to sign out and stranded SSH sessions when the OS keyring was locked.
+- Fixed Remote Control connections hanging for up to 15 minutes after brief router or network drops by enabling HTTP/2 keepalive pings and evicting wedged sockets so tunnels recover within roughly a minute.
+- Fixed Remote Control sending repeated or spurious `"Agent finished"` push notifications when a conversation ends in an error (such as quota exhaustion), is interrupted, or transitions idle without new progress.
+- Fixed rolling 5-hour usage limit errors being retried as transient errors in the CLI and showing an upgrade prompt instead of `"5-hour usage limit reached"` with a `"Select another model"` action in the Remote Control browser view.
+- Fixed `GEMINI_API_KEY` sessions printing raw API error payloads instead of the server's user-facing message above the appeal link on HTTP 403 terms-of-service responses.
+- Fixed `/theme` listing and applying seasonal color schemes in autocomplete and the picker while `Seasonal Themes` is turned off.
+- Fixed text inputs inside panels (such as `/config` search and comment fields) rendering a low-contrast light-gray cursor on light themes by switching to reverse video.
+- Fixed `/rewind` message previews corrupting multi-byte UTF-8 characters (such as CJK text and emoji), overflowing line widths on wide characters, or leaking raw terminal escape sequences.
+- Fixed Markdown URLs splitting across lines at hyphens or punctuation when they fit on one line, keeping links intact and clickable in terminals without hyperlink support.
+- Fixed copying wrapped prose paragraphs and long URLs from the full-screen conversation inserting hard line breaks at terminal wrap boundaries instead of rejoining soft-wrapped text.
+- Fixed copying text from the full-screen conversation including the Markdown renderer's leading left margin while preserving relative code indentation.
+- Fixed `PreToolUse` hooks that overwrite tool arguments rounding integers larger than `2^53` (such as 64-bit IDs) and mishandling JSON `null` payloads.
+- Fixed an in-flight background permissions fetch overwriting newly saved global permission rules in `--remote-agent` sessions.
+- Fixed syntax-highlighting and diff-computation Web Workers failing with HTTP 404 under Remote Control's versioned URL path, restoring off-thread syntax highlighting in the file viewer and off-thread diff computation on desktop (with automatic main-thread fallback) in the Remote Control browser view.
+- Fixed switching conversations crashing the composer and leaving the previous conversation's draft stuck in the input box when a browser extension mutates composer text nodes in the Remote Control browser view.
+- Fixed clicking Undo (or `"Undo to Here"`) on a newly sent message before server confirmation failing with a race error by keeping Undo disabled until the message is confirmed in the Remote Control browser view.
+- Fixed copying raw Windows filesystem paths (such as skill paths in Settings) stripping the drive letter prefix (such as `C:`) in the Remote Control browser view.
+- Fixed in-progress `[/]` task markers rendering as literal text instead of checkboxes inside loose Markdown lists (separated by blank lines or inside `<details>` blocks) in the Remote Control browser view.
+- Fixed wrapped Markdown web links stranding their leading site icon or trailing external-link arrow on a separate line in the Remote Control browser view.
+
 ## 1.5.24
 
 - Added the `/theme` slash command to open the `Color Scheme` picker directly with live preview, or switch schemes immediately with `/theme <scheme>` and tab completion.
