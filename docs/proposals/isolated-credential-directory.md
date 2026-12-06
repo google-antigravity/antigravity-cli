@@ -1,6 +1,6 @@
 # Proposal: Isolated Credential Directory (`--credential-dir`)
 
-- **Status**: Draft
+- **Status**: Proposed
 - **Related Issues**: [#1610](https://github.com/google-antigravity/antigravity-cli/issues/1610), [#1695](https://github.com/google-antigravity/antigravity-cli/issues/1695), [#1970](https://github.com/google-antigravity/antigravity-cli/issues/1970), [#2234](https://github.com/google-antigravity/antigravity-cli/issues/2234)
 
 ## Summary
