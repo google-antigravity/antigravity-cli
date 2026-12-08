@@ -4,6 +4,31 @@
 
 The terminal-first surface to interact with Antigravity agents. Stay in your flow without context switching.
 
+## 1.5.26
+
+- Added HTTP MCP server support (`mcpCapabilities.http`) in `agy acp`'s default single-process mode (previously available only with `--process-per-session`), isolating same-named servers with different URLs or headers per session and keeping explicit `Authorization` headers separate from the shared OAuth token store.
+- Added the `/credentials` (alias `/creds`) slash command and in-chat credential prompt rendering for `--remote-agent` sessions, letting you list, add, rotate (`r`), and delete (`d`) cloud credentials through a masked interactive panel (or `/credentials list` and `/credentials delete <id>`) without saving secrets to prompt history or transcripts.
+- Added remote conversation search in `/resume` and `@conversation:` completions during `--remote-agent` sessions, automatically reconnected remote conversation summary streams after disconnects, and warmed up the remote environment when switching to an existing conversation in `/resume` so the first prompt runs without waiting.
+- Added a read-only `conversation_id` property on `agent()` handles in `run_workflow` Python scripts so concurrent workflows can map finished (or post-creation failed) child agents directly to their child conversation IDs.
+- Changed client-configured MCP servers in `agy acp` to load tools lazily through `call_mcp_tool` by default instead of loading every tool schema eagerly into the prompt; previously, attaching large MCP servers could exceed the customization token budget and drop tools across the session. Editors that need eager schemas can opt in via `_meta.antigravity.eagerMcpServers`, `_meta.antigravity.forceAllToolsEager`, or per-tool `_meta["antigravity/alwaysLoad"]`.
+- Changed `Permission Preset` on the `Remote Agent` tab of `/config` in `--remote-agent` sessions to consolidate options down to `proceed-in-sandbox` and `always-proceed (turbo)`, retiring the separate `request review` preset.
+- Improved file-target summaries in medium-verbosity step rollups to include enough parent directory segments (such as `api/index.ts` and `web/index.ts`) to distinguish files that share the same basename across different directories.
+- Improved the machine switcher and instances list in the Remote Control browser view by listing online machines ahead of offline ones sorted by most recent activity and showing the top 3 by default (always keeping the active machine visible) with a `"Show all (N)"` / `"Show less"` toggle.
+- Fixed `/plugin` in `--remote-agent` sessions being hidden when no local marketplace was configured and routing subcommands to local disk; `/plugin` now routes `list` and `disconnect` through remote APIs, refuses local-disk subcommands, lists keyless and configured credential-backed plugins under `Installed` with an inline masked configuration form, and shows sync-latency guidance during browser OAuth sign-in.
+- Fixed `agy acp` persisting client-provided MCP server environment variables, HTTP headers, and tokens into saved conversations and forks, and prevented client MCP server names from colliding with or hiding `mcp_config.json` or plugin servers while preserving enterprise MCP allowlist matching on renamed servers.
+- Fixed `agy acp`'s JSON-RPC reader dropping a final newline-delimited message without a trailing newline at EOF and rejecting case-varied `Content-Length` headers.
+- Fixed long-running model generations stalling and entering retry loops behind 6-minute corporate proxies by restoring the default model stream idle timeout from 10 minutes to 5 minutes.
+- Fixed a running `agy remote-control` daemon staying detached until restart after you signed back in from another CLI session while the daemon was signed out; it now detects the new credentials, validates them, and reconnects the Remote Control tunnel automatically.
+- Fixed failed writes to conversation transcript logs (`transcript.jsonl` and `transcript_full.jsonl`) on a full disk leaving truncated JSON fragments that fused with the next write and corrupted transcript search and `/fork` pruning; failed appends now roll back cleanly and pre-existing partial tails heal automatically.
+- Fixed the cursor jumping to the wrong line after accepting an `@`-mention completion inside a wrapped multiline prompt.
+- Fixed ANSI line wrapping splitting OSC 8 terminal hyperlink URLs across lines and counting hidden URL characters as visible width, which broke clickable links and wrapped lines prematurely.
+- Fixed plain-text path tokens (such as `go/foo`) in agent responses being turned into broken clickable terminal hyperlinks.
+- Fixed viewing an artifact with 11 or more diagrams or math blocks in `/artifact` replacing later blocks with an earlier block's content.
+- Fixed `/plugin` autocomplete ghost text corrupting multi-byte UTF-8 characters in plugin names by slicing on rune boundaries instead of byte offsets.
+- Fixed `/codesearch` result snippets truncating multi-byte UTF-8 characters mid-rune and misaligning match highlights when a match exceeds the snippet width.
+- Fixed signing out with `/logout` leaving the previous organization account's admin permission and feature overrides active in the CLI until restart.
+- Fixed delayed tool-approval and agent question prompt responses applying to a different conversation after switching conversations or accounts, cleared stale logged-out state on re-login, and isolated deferred command outputs per conversation.
+
 ## 1.5.25
 
 - Added opt-in Kitty graphics protocol passthrough inside `tmux` (3.3+ with `set -g allow-passthrough on`) when `AGY_CLI_GRAPHICS=kitty` is set, enabling inline artifact images, diagrams, math, and `/swarm board` images locally and over SSH.
