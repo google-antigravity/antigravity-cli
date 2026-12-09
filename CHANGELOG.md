@@ -4,6 +4,45 @@
 
 The terminal-first surface to interact with Antigravity agents. Stay in your flow without context switching.
 
+## 1.5.27
+
+- Added multimodal audio, video, and PDF prompt support in `agy acp`, advertising `promptCapabilities.audio` in `initialize`, accepting inline `audio` content blocks and embedded `audio/*`, `video/*`, and `application/pdf` resources in `session/prompt`, and rejecting malformed or oversized media up front with JSON-RPC `-32602`.
+- Improved `/plugin` open, search, and scroll responsiveness by reusing the cached marketplace catalog within its TTL, showing locally installed plugins immediately before marketplace fetches finish, scanning installed plugins in parallel, and caching `Discover` search results.
+- Improved conversation switching responsiveness in `/resume` (for both local and `--remote-agent` sessions) by loading conversation details once per switch instead of repeating the lookup multiple times.
+- Improved scrolling and cursor responsiveness in `/diff` on large diffs and files with inline comments by caching line layout offsets instead of re-measuring and re-rendering every line on each keypress.
+- Improved opening the Diff tab for heavily rewritten or reformatted files in the Remote Control browser view by filtering one-sided lines before computing the diff.
+- Improved responsiveness and memory use in the Remote Control browser view by capping multi-megabyte inline tool outputs at 64 KiB for display while keeping persisted conversation history and full terminal output intact.
+- Improved local security by preventing shell commands and plugin sidecars from invoking account sign-in, plan or project selection, and user-data deletion actions on the CLI's local server.
+- Fixed `/theme` omitting the `adaptive` color scheme from its picker, tab completion, and `/theme adaptive` command, which previously left `adaptive` unhighlighted when active and overwrote it with `terminal` on `Enter`.
+- Fixed `/plugin` jumping and re-centering the list scroll position on keypresses.
+- Fixed CLI startup overwriting `~/.gemini/config/projects/default-cli-project.json` and dropping saved workspace folders and permission grants whenever the cached `default_project_id.txt` file was missing or cleared.
+- Fixed long conversations (over 64 steps) becoming permanently stuck with `tool call id ... not found in map` errors and failing `/compact` after reloading an evicted step whose type changed.
+- Fixed `PreToolUse` hooks in `hooks.json` returning `ask`, `force_ask`, `deny_unless_prior_grant`, or `deny` being silently allowed on tools without static permission resources; those calls now prompt for a one-time approval in interactive sessions and are denied in headless (`-p`) or autonomous runs.
+- Fixed non-scope HTTP 403 and permission-denied responses being misclassified as missing OAuth scopes and prompting you to `/logout` and `/login`, and stopped queued prompts or mid-turn messages from retrying non-transient permission-denied send failures indefinitely.
+- Fixed concurrent updates to file-backed OAuth credential storage (used when the OS keyring is unavailable, over SSH, or in background `agy remote-control` daemons) racing or writing non-atomically, which could leave a 0-byte token file and sign you out, and added transient file-lock retries on Windows.
+- Fixed cached feature and model flags carrying over across sign-out or account switches when a refresh failed, and fixed active Remote Control connections staying open after switching to a Business or Enterprise plan or when an administrator disables Remote Control.
+- Fixed non-ADC Gemini Enterprise CLI sessions omitting the `X-Goog-User-Project` billing header on enterprise requests, and fixed switching enterprise licenses, Google Cloud projects, or Personal and Business plans leaving cached remote routing state pointed at the previous account or tenant.
+- Fixed enterprise browser-access policies (`browser_enabled: false` in Gemini Enterprise admin controls and `browserControls.browserEnabled: false` in managed `admin_settings.json`) failing to disable `/browser` and browser-agent feature flags consistently across sessions and Remote Control.
+- Fixed Windows two-slash `file://C:/...` drive URIs being misinterpreted as network UNC paths (`\\C:\...`), which caused command execution to fail with `"no such directory"`, and fixed project imports and URI migrations generating malformed Windows drive URIs.
+- Fixed shell commands failing before spawning a shell when `$HOME` is out of disk space or quota (blocking cleanup commands such as `rm` or `df`), and stopped rewriting an unchanged `agentapi` helper on every command.
+- Fixed background task, subagent, and scheduled timer notifications being silently dropped when disk space or quota is exhausted by buffering undelivered messages in memory and writing read-state files atomically.
+- Fixed voice dictation (`/voice` and `/record`) stalling for 5 to 22 seconds at startup or hanging on cancel on networks that drop or time out DNS `TXT` queries by disabling unused gRPC service-config DNS lookups.
+- Fixed `/swarm` workers inheriting `<subagents>` prompt instructions despite not having subagent tools, which could cause workers to attempt unavailable subagent calls.
+- Fixed `/swarm` workers missing older unread `@mention` messages when paging or reading the latest board posts by holding the read cursor before any skipped unread mention.
+- Fixed custom Markdown agent files misreading `#` comments or headings inside fenced or indented code blocks as top-level section dividers.
+- Fixed `/hooks` silently ignoring disk write failures while keeping unsaved edits active in memory; failed saves now report an error in the status bar, roll back the failed file's in-memory state, and serialize concurrent edits and reloads.
+- Fixed `/context` wrapping token counts to huge values when reported system-prompt sub-category estimates exceeded the parent total or when a token count was negative.
+- Fixed `/tasks` showing an empty list, losing selection, or placing the cursor on a section header when background tasks finish while scrolled down, and fixed bottom entries being clipped when multiple task sections are displayed.
+- Fixed `/diff` dropping removed lines that start with `--` (such as SQL comments or CLI flags) and splitting files mid-hunk into bogus entries when added lines start with `++`.
+- Fixed low-verbosity tool-group headers double-counting or skipping step tokens whenever a non-step item (such as slash-command output or an alert) preceded the group, and guarded conversation rendering against out-of-bounds crashes on stale indices.
+- Fixed inline file-edit diffs containing tabs, CJK characters, or multi-codepoint emoji overflowing the terminal width, and fixed multiline step truncation and non-ASCII tool names corrupting multi-byte UTF-8 characters mid-rune.
+- Fixed syntax-highlighted Markdown code blocks with Windows CRLF (`\r\n`) line endings misaligning wrapped lines, dropping characters, or splitting multi-byte UTF-8 characters across lines.
+- Fixed closing the subagent detail view with `Esc`, stopping the subagent, or switching directly to another panel leaking the background subagent event stream for the rest of the session.
+- Fixed potential crashes in `/usage` and `agy usage` when a quota bucket has no reset timestamp or no account client is configured, and fixed concurrency races in `/btw` side-question timeouts and concurrent conversation starts or `/fork` operations.
+- Fixed a data race during live response streaming where concurrent conversation rendering could read mutated pending-step slices and retain truncated step objects in memory.
+- Fixed streaming RPC error trailers being treated as successful completions and dropping structured error details (such as quota exhaustion metadata) in the Remote Control browser view.
+- Fixed failed plugin account disconnects silently closing the plugin detail page and fixed MCP authentication error banners staying hidden on the default Overview tab in the Remote Control browser view.
+
 ## 1.5.26
 
 - Added HTTP MCP server support (`mcpCapabilities.http`) in `agy acp`'s default single-process mode (previously available only with `--process-per-session`), isolating same-named servers with different URLs or headers per session and keeping explicit `Authorization` headers separate from the shared OAuth token store.
