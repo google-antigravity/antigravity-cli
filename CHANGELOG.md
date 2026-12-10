@@ -4,6 +4,48 @@
 
 The terminal-first surface to interact with Antigravity agents. Stay in your flow without context switching.
 
+## 1.5.28
+
+- Added top-level `agy login` (`--no-browser`, `--status`) and `agy logout` subcommands to sign in (via browser OAuth with automatic paste-code fallback over SSH or headless Linux), check authentication status (exiting `0` when signed in or `1` otherwise), and clear saved OAuth credentials directly from the shell without opening the interactive TUI.
+- Added OSC 9;4 terminal progress bar indicators in supported terminals when a session needs attention (override with `AGY_CLI_OSC94=on|off`).
+- Added an opt-in multi-select `Usage Indicators` setting in `/config` (`usageIndicators` in `settings.json`, `off` by default) with three options: `Context window` (`"context"`) to show context usage on the bottom prompt divider (such as `ctx 420k/1M`), `Model quota` (`"quota"`) to show the active model's remaining quota bar and percentage in the built-in status line, and `Quota reset time` (`"reset"`) to show time until the active model's quota resets on personal accounts.
+- Added Orchestrator planner and executor model selection for Gemini Enterprise, Vertex AI pay-as-you-go, and ADC sessions, dynamically resolving eligible roles from your account's enabled model catalog so Orchestrator stays available when an administrator disables the default planner or executor model.
+- Added live `/swarm board` and active-items swarm tray support in `--remote-agent` sessions, tailing the remote sandbox's swarm board incrementally without waking stopped sandboxes during background polling.
+- Added per-turn session forking in `agy acp` by attaching step-keyed `messageId` values to `agent_message_chunk` and `agent_thought_chunk` updates and honoring `_meta.jetbrains.air.fork` (`messageId`) in `session/fork` to branch after the turn containing that message (rejecting unknown or malformed IDs with JSON-RPC `-32602`).
+- Removed `/codesearch` and its aliases `/cs` and `/search` from `/help`, `/` autocomplete, and startup tips.
+- Improved CPU and memory usage on multi-core machines by capping the CLI process's default in-process `GOMAXPROCS` at `4` (matching `agy acp`) without changing the `GOMAXPROCS` environment variable inherited by shell commands or MCP subprocesses.
+- Improved subagent detail views to open scrolled to the bottom of the conversation and follow new steps automatically until you scroll up, while keeping pending tool-approval prompts visible.
+- Improved opening, switching, and rewinding conversations (`/resume`, `/rewind`, `--conversation`, and `--continue`) by displaying the `"Loading conversation"` status line and suppressing the brief startup banner flash until history loads.
+- Improved `agy plugin validate` to warn when plugin components, path-config entries, or relative hook and context-provider scripts sit under dot-prefixed (`.`) or `__pycache__` paths that are dropped from Marketplace bundles.
+- Improved slash-command, workflow, and skill discovery responsiveness by running scans concurrently, coalescing overlapping requests, and skipping unused plugin sub-kinds during scoped listings.
+- Improved MCP OAuth security by binding pre-registered OAuth clients to their canonical HTTPS MCP server and authorization server URLs and validating discovered authorization and token endpoints against allowlisted hosts.
+- Fixed mouse text selection and copying in full-screen (`altscreen`) mode and artifact detail views highlighting and copying decorative left border bars on Markdown block quotes, `/btw` cards, alert cards, and expanded tool traces.
+- Fixed `agy acp` (including `--process-per-session` workers) automatically resuming unrelated interrupted conversations from earlier sessions in the background on startup, which could race with `session/resume`.
+- Fixed interactive CLI startup stalling for up to 1 second over SSH on terminals or multiplexers that do not reply to terminal identity probes by restoring the 250 ms timeout and skipping blocking probes when `TERM_PROGRAM` is already known or inside `tmux` and `screen`.
+- Fixed custom `statusLine` and window `title` command JSON payloads omitting pending tool approvals from subagents, `/swarm` workers, and `run_workflow` agents; `tool_confirmation_pending` is now `true` when any child approval is queued, and waiting subagents report `"waiting"` in `subagents[].status`.
+- Fixed new CLI sessions staying untitled until restart or `/rename` by applying the auto-generated conversation title as soon as it arrives, updating `conversation_title` in custom `statusLine` and window `title` commands and OSC 7501 terminal status.
+- Fixed proxy resolution ignoring `ALL_PROXY`/`all_proxy` (and disabling macOS/Windows OS system-proxy fallback when `ALL_PROXY` or only one of `HTTP_PROXY`/`HTTPS_PROXY` was set), applied OS proxy fallback across the CLI's default HTTP transport, and fixed macOS/Windows proxy parsing edge cases.
+- Fixed `agy usage`, headless `-p "/usage"`, and custom `statusLine` JSON payloads reporting `0` remaining (`remaining_amount: 0`) when a quota bucket's remaining count is missing; text output now prints `"quota info unavailable"` and JSON output omits `remaining_amount` and `remaining_fraction` when absent.
+- Fixed Remote Control tunnel connections, GitHub requests, and the headless browser proxy bypassing macOS and Windows OS system proxies when `HTTP_PROXY`/`HTTPS_PROXY` are unset, and fixed Remote Control rewriting local proxy addresses and timing out.
+- Fixed queued follow-up prompts getting stuck indefinitely after canceling a turn while subagents or background tasks remained active (or after an execution error); those prompts now run immediately instead of staying stranded.
+- Fixed resumed conversations, queued prompts, and background-task or subagent wakeups failing with unknown-model errors when a conversation's previous model is removed from the catalog by falling back to an available default model.
+- Fixed non-retryable quota-exceeded responses (`NON_RETRYABLE_QUOTA_EXCEEDED`) being repeatedly retried as transient rate limits instead of failing immediately.
+- Fixed model response handling (including `GEMINI_API_KEY` sessions) dropping or misclassifying malformed-response, image-policy, and unknown finish reasons, which previously allowed aborted responses to skip retries.
+- Fixed shell command startup stalls caused by redundant symlink resolution across saved file-permission grants by skipping sandbox file-rule setup when sandboxing is disabled and caching Unix symlink lookups per command.
+- Fixed reading image or binary media files on slow or unresponsive filesystems stalling a turn indefinitely while copying media into temporary storage by timing out and falling back to compressed inline media.
+- Fixed command approval prompts triggered by `force_ask` in `PreToolUse` hooks still offering session and global "always allow" choices so confirmation stays one-time per command.
+- Fixed permission prompt persistence validating only the first allow entry in saved grant lists instead of checking every persisted grant before saving.
+- Fixed Streamable HTTP and plugin MCP OAuth sessions unnecessarily rotating or losing credentials during transient non-auth failures or concurrent sessions by restricting forced refreshes to HTTP 401/403 responses, coordinating refreshes across processes with file locks, and writing the MCP token store atomically.
+- Fixed plugin MCP servers keeping the previous account's live sessions, credentials, and admin restrictions active after signing out or switching accounts by disconnecting prior sessions and verifying the active account scope on every request.
+- Fixed startup and config-reload cleanup deleting the `plugin_data/` (`PLUGIN_DATA`) directory for plugins loaded through the global `plugins.json` manifest, and skipped cleanup passes when the manifest cannot be read completely.
+- Fixed `run_workflow` leaking forked `branch` and `share` workspaces when child workflow agents finish, fail, or are canceled, and validated agent configuration before forking.
+- Fixed subagents stalling indefinitely on unanswered MCP tool elicitation prompts by enforcing the subagent interaction timeout and canceling expired prompts while leaving interactive root sessions unbounded.
+- Fixed voice dictation (`/voice` and `/record`) inserting double spaces between words across pauses.
+- Fixed `--remote-agent` cloud terminal routing and buffered input state staying cached across `/logout`, account switches, and conversation or project deletions, while keeping live terminals intact across routine same-account token refreshes.
+- Fixed active agent turns and background tasks continuing to run under stale credentials after signing out or switching accounts or plans in `agy remote-control` daemon sessions.
+- Fixed an unhandled panic inside a multiplexed WebSocket RPC handler (such as in the Remote Control browser view) crashing the entire `agy` process instead of failing only the affected stream.
+- Fixed voice dictation in the Remote Control browser view collapsing backend failures into generic reconnect loops and misclassifying server permission-denied or daily quota errors as blocked browser microphone permissions or busy sessions.
+
 ## 1.5.27
 
 - Added multimodal audio, video, and PDF prompt support in `agy acp`, advertising `promptCapabilities.audio` in `initialize`, accepting inline `audio` content blocks and embedded `audio/*`, `video/*`, and `application/pdf` resources in `session/prompt`, and rejecting malformed or oversized media up front with JSON-RPC `-32602`.
