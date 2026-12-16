@@ -4,6 +4,63 @@
 
 The terminal-first surface to interact with Antigravity agents. Stay in your flow without context switching.
 
+## 1.5.32
+
+- Added support for enforcing agent, browser, MCP, and feature governance (`agentControls`, `browserControls`, `mcpControls`, and `featureControls`) from an MDM-deployed `admin_settings.json` file for organizations without Gemini Enterprise cloud admin controls, with cloud admin controls taking precedence where they apply.
+- Changed live Remote Control WebRTC sessions to enforce a 2-minute lost-contact grace window (accounting for OS sleep), keeping active sessions open across brief signaling, policy, or configuration-refresh blips while blocking new incoming handshakes until checks recover and closing after sustained outages.
+- Changed `Esc` handling so pressing `Esc` exits `!` shell mode or focused active items before interrupting a running turn.
+- Improved account eligibility refusal messages to display the server's message directly without the raw `Eligibility check failed: PERMISSION_DENIED (code 403):` prefix, appending `"Run /logout to sign in with another account."` for refused scopes or account-level permission denials without a remediation link.
+- Improved conversation summary persistence by loading summaries from SQLite at startup and checkpointing the legacy summary file periodically and on shutdown instead of rewriting it every second while agents are active.
+- Improved media attachment handling by storing saved user media as artifacts instead of keeping inline copies in conversation history, deferring file reads and MIME-type filtering until request delivery so unsupported attachments survive mid-session model switches, and resolving inline media newest-first while degrading older attachments past the 24 MiB per-request limit to text descriptors with source paths.
+- Improved `run_command` output streaming memory usage by deferring buffer-to-string copies until each throttled flush and releasing buffered output once published or stopped.
+- Improved subagent display and approval safety by resetting the elapsed timer and clearing stale stopped status when a reused subagent starts a new turn, hiding raw UUID recipients in `send_message` summaries, and resetting selection with a brief delay before accepting input when a pending approval rotates in the subagent detail view.
+- Improved permission prompt wildcard checks to treat all `regex:` command allow grants as wildcards and catch additional POSIX, Windows, and URI spellings of filesystem root paths when broad grants are disallowed.
+- Improved "Always allow" command rule suggestions by normalizing Windows launcher extensions (`.exe`, `.cmd`, `.bat`, `.com`) and applying the stricter policy between backslash-escaped command names and Windows backslash paths.
+- Improved local and Remote Control RPC input validation to reject malformed conversation and message IDs, multi-segment customization filenames, and branch names starting with `-` or containing NUL bytes.
+- Improved Remote Control peer-to-peer WebRTC security on the host by enforcing strict SDP parsing for `sha-256` DTLS fingerprints.
+- Improved local server hygiene by removing the bundled self-signed localhost TLS certificate and stopping the CLI from opening a default random-port local HTTPS listener alongside its loopback HTTP server.
+- Improved image attachments in the Remote Control browser view by raising the composer compression limit from 1024px to 2000px (3.75 MiB raw), skipping re-encoding for PNGs already within budget, and refreshing MIME types after PNG-to-JPEG transcoding.
+- Fixed `/logout` leaving active agent turns and background tasks running after sign-out by clearing queued input and canceling them.
+- Fixed in-flight `/btw` side questions staying active across context changes by canceling and dismissing them when switching conversations, and canceling them while clearing side-question history on `/logout` and account switches.
+- Fixed `-i` / `--prompt-interactive` sending its prompt before sign-in, settings validation, onboarding, workspace trust, and resumed-conversation loading finish, so declining workspace trust exits without running the prompt.
+- Fixed startup rewriting valid `settings.json` files on read, preserving formatting, explicit default-valued keys, and unknown fields and avoiding failures on read-only files.
+- Fixed saving `settings.json` and `keybindings.json` replacing symlinked config files with regular files by writing atomically through resolved symlinks, preserving existing file permissions on macOS and Linux, and rejecting symlink loops or non-regular targets.
+- Fixed extra folders added via `--add-dir` or `/add-dir` that sort alphabetically earlier from displacing the launch working directory as the primary workspace.
+- Fixed `--add-dir` workspace folders being ignored in `agy remote-control serve` sessions, registering valid deduplicated directories while skipping missing or non-directory paths.
+- Fixed default-enabled customizations and plugins being treated as disabled when the initial feature-flag fetch fails or runs offline, falling back to built-in defaults while preserving previously loaded flags across later transient errors.
+- Fixed `/mcp` showing a `?` indicator and inline actions for administrator-disabled MCP servers; they now render dimmed with a `-` indicator and `"disabled by admin"` status, hiding inline actions and sign-out prompts.
+- Fixed plugin installs, upgrades, and uninstalls failing with access-denied errors on Windows by pausing file watches on target and superseded plugin directories while they change, ignoring hidden staging directories, and narrowing watcher rescans to reduce churn.
+- Fixed streaming Markdown tables jittering horizontally as tokens arrive by sizing columns from completed rows with hysteresis and deferring final column tightening until the table finishes.
+- Fixed clickable OSC 8 terminal hyperlinks truncating or spilling raw URI text on non-ASCII characters, control bytes, spaces, or `;` by percent-encoding link targets while keeping displayed URLs unescaped.
+- Fixed OSC 9 desktop notifications being swallowed inside `tmux` by wrapping them in a `tmux` passthrough sequence (requires `allow-passthrough on` in `tmux` 3.3+, or `all` in 3.4+ for background windows) and stripping C1 control characters from titles and notifications.
+- Fixed stuck mouse-selection drags and auto-scrolling in full-screen (`altscreen`) mode and `/artifact` when a mouse-release event is missed by ending active drags on buttonless hover, terminal focus loss, or `Esc`.
+- Fixed bracketed paste dropping text while the inline feedback survey banner is visible; pasting now dismisses the banner without submitting a rating and inserts the text into the prompt.
+- Fixed `/swarm board` re-enabling auto-follow when filtering to a member whose posts fit on screen, preserving your scroll position when pressing `Esc` to clear the filter.
+- Fixed `agy acp` ignoring `AGY_CLI_AUTO_COMPACT_OVERRIDE` by resolving it per session against the active model's context window while preserving existing checkpoint settings.
+- Fixed `session/list` in `agy acp` ignoring the optional `cwd` filter (rejecting malformed parameters or non-absolute paths with JSON-RPC `-32602`) and properly decoded percent-encoded, Windows drive, and UNC/WSL `file://` workspace URIs.
+- Fixed `/remote-control` and `--remote-control` reporting `"Remote control is not enabled for your account."` when blocked by an administrator; they now report `"Remote control is disabled by organization policy."` (including when the policy check fails closed).
+- Fixed `agy remote-control` Application Default Credentials handling by rejecting `AGY_ADC_AUTH` up front in `start` and `serve` (without triggering service restart loops), and printed `"Signed in as: <email>"` in `start` and `status`.
+- Fixed the background `agy remote-control` daemon on Windows flashing transient console windows when spawning child processes such as stdio MCP servers, hooks, or Git.
+- Fixed `AGY_ADC_AUTH` sign-in potentially hanging on stalled or canceled account-info lookups by honoring caller cancellation and applying a 30-second fallback timeout.
+- Fixed Application Default Credentials (`AGY_ADC_AUTH`) sessions losing their model catalog and feature defaults when live default-config fetches fail with `USER_PROJECT_DENIED`, unstructured HTTP 403 proxy blocks, HTTP 407/502/503/504, or network, TLS, and timeout errors by falling back to built-in defaults while still failing fast on authentication, `IAM_PERMISSION_DENIED`, and HTTP 500 errors.
+- Fixed Gemini Enterprise and other non-consumer sessions sending startup and quota requests to consumer endpoints, preventing spurious 100% consumer quota bars and blocked calls behind VPC Service Controls perimeters.
+- Fixed workspace rule files (`AGENTS.md`, `GEMINI.md`, and `.agents/rules/*.md`) pulling in files outside the workspace via `@[label](path)` includes by blocking parent-directory traversal, home-relative and absolute paths, and escaping symlinks while leaving global rules and trusted global plugins unchanged.
+- Fixed background conversation search indexing repeatedly retrying missing or unreadable conversation files on every scan by backing off exponentially and retrying immediately if the file changes.
+- Fixed reverts in forked conversations to block file-change reverts before the fork point and avoid deleting or modifying inherited artifacts and task logs belonging to the original conversation.
+- Fixed `/projects` creation and updates in `--remote-agent` sessions to reject files larger than 8 MiB before uploading, avoiding rolled-back project creates and partial updates.
+- Fixed MCP tool and resource responses inlining empty, malformed, or MIME-mismatched binary media by validating payloads up front (and normalizing `image/jpg` to `image/jpeg`), keeping rejected media offloaded to disk so it cannot break later turns with HTTP 400 errors.
+- Fixed binary media validation to restore PDF checks for `read_file`, `agy acp` prompts, and MCP media, and degraded unreadable legacy media references to text descriptors instead of failing subsequent turns.
+- Fixed PDF token estimation overcounting large PDFs and triggering premature context compaction by capping fallback page estimates at 50 pages and using model-aware per-page token rates.
+- Fixed MCP OAuth sign-in reusing stale pending flows when a server's URL or configured OAuth client changes by binding pending flows to the server URL and client credentials and discarding mismatches.
+- Fixed the local plugin credential proxy by pinning the active user scope across account operations and credential injection (preventing an account switch from affecting another user's account state or auth-needed cache), surfacing storage and corruption errors instead of reporting missing accounts, and normalizing host patterns when detecting ambiguous auth rules.
+- Fixed deleted subagents leaving stale pointers in their parent conversation and cached missing permission-grant lookups so long-lived sessions stop repeatedly probing removed subagent files on disk.
+- Fixed quota error classification to treat `third-party quota reached` responses as hard quota exhaustion instead of transient rate limits even when structured error metadata is absent.
+- Fixed Gemini tool and response JSON schema normalization to convert Draft-07 tuple `items` and `additionalItems` to `prefixItems` and `items`, accept top-level boolean schemas, and deduplicate `required` fields.
+- Fixed the Remote Control browser view keeping `Send` disabled and showing quota-exhausted warnings when the default Orchestrator model reached 0% quota while a selected custom planner model still had quota.
+- Fixed artifact cards from a finished reply disappearing in the Remote Control browser view when a scheduled timer or background wakeup started later in the same turn.
+- Fixed Markdown links with CommonMark titles breaking in the Remote Control browser view because the title was folded into the link destination, and improved handling of spaced paths with balanced parentheses and escaped brackets.
+- Fixed a crash that could blank the Remote Control browser view when the conversation sidebar shrank while scrolled past a sticky section header.
+
 ## 1.5.31
 
 - Added `/usage` command support to `agy acp` (advertised in `available_commands_update`), returning live session context usage, cumulative token counts (including resumed and forked history), and refreshed account quota without making a model call.
