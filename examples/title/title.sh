@@ -1,22 +1,24 @@
 #!/bin/bash
 set -euo pipefail
 
-# Read JSON payload from stdin
-DATA=$(cat)
-
-# Extract fields using jq
-eval $(echo "$DATA" | jq -r '
-  "STATE=\"\(.agent_state // "idle")\"
-   CWD=\"\(.workspace.current_dir // "")\"
-  "
-' 2>/dev/null || echo 'STATE="idle" CWD=""')
+# Extract fields from JSON payload on stdin using NUL delimiters (avoiding eval)
+STATE="idle"
+CWD=""
+{
+  IFS= read -r -d '' STATE && IFS= read -r -d '' CWD
+} < <(
+  jq -j '
+    (.agent_state // "idle"), "\u0000",
+    (.workspace.current_dir // ""), "\u0000"
+  ' 2>/dev/null
+) || { STATE="idle"; CWD=""; }
 
 # Try to extract CitC workspace name from CWD
 if [ -n "$CWD" ]; then
   if [[ "$CWD" =~ /google/src/cloud/[^/]+/([^/]+) ]]; then
     WORKSPACE="${BASH_REMATCH[1]}"
   else
-    WORKSPACE=$(basename "$CWD")
+    WORKSPACE=$(basename -- "$CWD")
   fi
 else
   WORKSPACE="unknown"
@@ -34,4 +36,4 @@ esac
 
 TITLE="$EMOJI $STATE | $WORKSPACE"
 
-echo "$TITLE"
+printf '%s\n' "$TITLE"
