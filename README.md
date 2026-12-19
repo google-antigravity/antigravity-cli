@@ -57,6 +57,16 @@ After installation, start Antigravity CLI by running:
 agy
 ```
 
+### Quota in Enterprise Gateway mode
+
+In Antigravity CLI 1.6.1, `/usage` and `/quota` can stay on “Loading quota
+summary...” in an Enterprise Gateway session without a separate Google
+sign-in. Press Esc to close the panel. From a shell with the same Gateway
+configuration, run `agy usage --json` to check whether a Google quota summary
+is available. If it reports `no quota summary is available for this account`,
+check usage and limits in your gateway's reporting tools.
+[Known issue #2693](https://github.com/google-antigravity/antigravity-cli/issues/2693)
+
 ---
 
 ## Authentication
