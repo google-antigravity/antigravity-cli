@@ -4,6 +4,98 @@
 
 The terminal-first surface to interact with Antigravity agents. Stay in your flow without context switching.
 
+## 1.6.2
+
+- Added `/rewind` (and `/undo`) and double-`Esc` rewind to `--remote-agent` sessions, returning a remote conversation to an earlier message and restoring your prompt draft if the rewind fails.
+- Added a review step in `/plugin` that shows a plugin's hooks and the commands they run before you install it or enable one awaiting review, plus a `needs review` badge on plugins that stay off until you review them.
+- Added support for subagents to run on any Gemini model enabled in your model picker, in addition to the built-in model tiers, when the main conversation uses a Gemini model on a personal Google Account.
+- Changed permission rules so a saved `allow` rule no longer overrides an `ask` rule for the same target: `ask` now always wins unless you approve the action for the current conversation. `strict` tool permission mode also now prompts for browser downloads that have a saved `allow` rule.
+- Changed the telemetry choice in first-run setup to follow your account's existing setting and to stay unchecked until that setting has loaded (previously it always started checked). Where telemetry is turned off for your account, setup hides the checkbox and `Enable Telemetry` in `/config` is disabled with the reason.
+- Changed the default model when using a Gemini API key to the top recommended Gemini model.
+- Changed the `default` option of `Agent Mode` in `/config` to read `request review`, since `auto` is the actual default mode; saved settings, behavior, and `--mode` values are unchanged.
+- Changed how local HTML `<agent-embed>` widgets appear in chat: the CLI renders the Markdown file saved next to the HTML file (same name, `.md`) when there is one, and otherwise shows a clickable link. HTML reports without a matching Markdown file are no longer converted to inline text.
+- Improved agent speed by running up to 16 consecutive parallel-safe tool calls from the same turn at once instead of one at a time.
+- Improved conversations with many images, PDFs, or other media on Gemini models with a personal Google Account: requests now hold up to 64 MiB of encoded media (previously 24 MiB) before older items are replaced with text descriptions.
+- Improved context compaction in conversations that use skills by listing the skills the agent has already read and reminding it to re-read them, so it is less likely to forget their instructions in long sessions.
+- Improved Auto mode to retry its command safety review after a brief rate limit or server error instead of immediately asking you to approve the command.
+- Improved `/projects` to list up to 10 of your most recently and frequently used projects right below the current one, in both local and `--remote-agent` sessions.
+- Improved Agent View so returning to a recently viewed conversation shows it immediately instead of reloading the transcript, and sped up loading long conversations.
+- Improved `/plugin install` (interactive and `-p`) to match `agy plugin install`, accepting a plugin name without `@<marketplace>` and `github.com` URLs.
+- Improved `/hooks` to list hooks from Agent Plugins 1.1 plugins, marked read-only.
+- Improved `/grill-me` to ask related questions together in rounds, each with a recommended answer, instead of one question at a time.
+- Improved voice dictation over SSH: with no forwarded microphone, the CLI now stops immediately and explains how to use your workstation's microphone with `agy mic-serve`.
+- Improved OSC 7501 terminal status previews to show the first plain-text line of the agent's reply, without Markdown formatting, code blocks, or escape sequences.
+- Improved error messages when a Google Cloud organization policy blocks the requested model or a model requires a paid billing account in a supported region.
+- Improved plugin security by keeping plugin symlinks confined when a workspace is opened through a symlinked path, refusing marketplace redirects from `https://` to `http://`, and sending account identity checks only to public `https://` hosts declared by the plugin.
+- Improved MCP OAuth security by validating server-supplied metadata URLs and discovery redirects, and added a 20-second timeout so sign-in no longer hangs on unresponsive servers.
+- Fixed changing any setting silently removing some valid `allow` and `deny` permission rules from `settings.json`, such as rules for multi-line commands.
+- Fixed file edits silently deleting the matched text when the model left out the replacement text; the edit is now rejected so the agent can correct it.
+- Fixed the agent changing a file's line endings when it overwrites the whole file, which turned CRLF files into LF and made every line show as changed.
+- Fixed inline edit and per-turn diffs showing solid colored blocks instead of text for files with Windows (CRLF) line endings.
+- Fixed follow-up prompts not appearing when a single tool call needs several permissions or MCP elicitations in a row.
+- Fixed permission prompts, previews, and `agy acp` tool notifications showing the original tool call instead of the one that will run when a `PreToolUse` hook rewrites its arguments.
+- Fixed subagent approval alerts appearing without the command or resource being requested.
+- Fixed slash commands typed in the middle or at the end of a message (such as `do X /plan`) being duplicated at the end of the message.
+- Fixed slash commands passed with `-i` / `--prompt-interactive` sometimes running an unrelated skill with a similar name.
+- Fixed recalling a message you sent while the agent was working, before it had gone out, causing your next mid-turn message to be deleted.
+- Fixed print mode (`-p`) hanging when a run ends with an error while a tool step is still marked as running, or when a turn finishes almost immediately.
+- Fixed slash commands in print mode ignoring `--print-timeout` and always stopping after 20 seconds.
+- Fixed the permission-denied hint in print mode suggesting an MCP allow rule that never matches; it now shows the correct `mcp(<server>/<tool>)` format.
+- Fixed the model chosen with `--model` switching back to the one in the `--settings` file after changing any other setting during the session.
+- Fixed the first message failing with a 404 error when a custom model saved in `settings.json` is selected in `GEMINI_API_KEY` sessions.
+- Fixed `--agent` making `--remote-agent --continue` fail with `Conversation Not Opened`, and creating stray conversations when used with `agy models`, `agy agents`, or `agy usage`.
+- Fixed conversation lines vanishing in inline mode when a multiline prompt grows, and blank lines disappearing from terminal scrollback.
+- Fixed curly quotes, em dashes, and ellipses from input methods, dictation, or smart punctuation being swallowed or triggering `Alt` shortcuts such as opening Agent View. On macOS terminals that neither send Option as Meta nor support the Kitty keyboard protocol, `Option+[` and `Option+]` now type quotes.
+- Fixed pressing `Esc` in Vim mode sometimes canceling the running turn instead of leaving Insert or Visual mode or clearing a partly typed command.
+- Fixed the `Left` and `Right` arrow keys switching between `/btw` answers instead of moving the cursor while you type with a `/btw` card open.
+- Fixed the list of active subagents and tasks below the prompt keeping keyboard focus after you open an item or paste, and not responding to `Enter`, `Up`, and `Down` while a `/btw` answer is open.
+- Fixed subagents that are waiting on background tasks or their own subagents still showing their last step (such as `Generating`) in the active items list.
+- Fixed long tool calls, errors, and diffs being cut off at the terminal edge in the subagent detail view.
+- Fixed agent questions with many or long answer choices overflowing the terminal; the choices now scroll.
+- Fixed mouse selections and divider drags getting stuck in `/diff`, expanded file-edit approvals, and Agent View when the button is released outside the terminal.
+- Fixed `/resume` erasing filter text typed while conversations are still loading.
+- Fixed the resume hint being printed twice when you leave the CLI.
+- Fixed long or multi-line MCP server errors pushing other servers and actions off-screen in `/mcp`.
+- Fixed `/config` and custom status lines reporting the terminal sandbox as off while Auto mode was enforcing it.
+- Fixed `transcript_path` in the data passed to custom status line scripts pointing to a file that does not exist.
+- Fixed `/projects` listing internal projects that the desktop app creates for background automations.
+- Fixed Markdown links to bare absolute paths (such as `/home/me/notes.md`) and wrapped plan links in `/usage` not opening when clicked in some terminals.
+- Fixed `/theme import` from a GitHub URL ignoring operating system proxy settings and `ALL_PROXY`.
+- Fixed voice recording failing on Linux with PipeWire older than 1.2 by falling back to other audio tools.
+- Fixed interactive `/plugin install` reporting that a plugin was not found when the marketplace could not be reached, `agy plugin uninstall` reporting success for plugins that are not installed, and `agy plugin import` exiting with success when an import fails.
+- Fixed installed plugins being dropped from the CLI's plugin records when `config.json` exists but cannot be read.
+- Fixed plugin commands falsely asking you to sign in again after temporary network, rate-limit, or server errors, and credential refreshes overwriting a concurrent sign-out or account change.
+- Fixed `agy mcp` commands rejecting an `mcp_config.json` that contains comments, trailing commas, or a UTF-8 byte order mark. Saving changes through the CLI still rewrites the file without comments.
+- Fixed sessions freezing when an MCP tool call was made while its server was still loading or reconnecting; canceling and timeouts now take effect right away.
+- Fixed MCP elicitation prompts failing with `unexpected end of JSON input` after being approved, and crashes when an MCP server returns malformed responses.
+- Fixed global MCP tools becoming unavailable when many global skills are installed.
+- Fixed global rules files (such as `~/.gemini/config/AGENTS.md`) being loaded twice when they are symlinks to a rule already loaded from the workspace.
+- Fixed `GEMINI.md` and `AGENTS.md` files that the agent saved as conversation artifacts being loaded as rules in that conversation.
+- Fixed a canceled turn continuing to set up customizations and MCP servers, which could make an immediate follow-up message fail.
+- Fixed subagents that fail to launch leaving behind the workspace copy (such as a Git worktree) created for them.
+- Fixed `/swarm` sessions going idle when an agent started waiting for messages in the same step that another tool call failed.
+- Fixed archived conversations and their subagents being resumed in the background.
+- Fixed `agy server status` and `agy server restart` treating conversations as inactive while their background tasks or subagents were still running.
+- Fixed ACP sessions signed in with Google Cloud Application Default Credentials failing once the first access token expired.
+- Fixed `agy acp` browser sign-in opening a blank page, and being refused in JetBrains IDEs connected to Google Cloud Workstations.
+- Fixed ACP sessions hanging when the conversation stream closes without an error, and ignoring the `useG1Credits` setting in `settings.json`.
+- Fixed headless Remote Control startup hanging or switching to print mode when launched with a piped or open non-terminal stdin, such as from a service manager.
+- Fixed `agy remote-control start` on macOS failing with `daemon did not start` when the system defers launching the background service.
+- Fixed cloud conversation lists going stale after a temporary server timeout.
+- Fixed switching conversations or accounts in `--remote-agent` sessions while settings are syncing sometimes applying the previous conversation's permission mode to the new one.
+- Fixed `--continue` on Windows resuming an older conversation when the same folder was opened with a different drive-letter case (such as `d:\repo` and `D:\repo`).
+- Fixed custom status line and terminal title commands that contain quotes failing on Windows.
+- Fixed stray console windows opening on Windows for update checks, status line commands, local MCP servers, and `!` shell commands, and log messages appearing on top of the CLI interface.
+- Fixed plugins, skills, and other customizations being silently skipped on Windows when their folders are linked with directory junctions (`mklink /J`).
+- Fixed CLI updates on Windows failing without a retry when antivirus or another program briefly blocks the file.
+- Fixed auto-update on macOS and Linux deleting the previous binary while other CLI sessions were still running from it.
+- Fixed `AGY_CLI_DISABLE_AUTO_UPDATE` being ignored unless set to exactly `true`; `1` and `on` now also disable automatic updates.
+- Fixed sign-in for `agy --hub` and `agy remote-control` failing when the connection dropped during the final step.
+- Fixed prompts in the `--hub` Web UI failing with `WebSocket connection closed unexpectedly` after the page sat idle or an SSH tunnel dropped.
+- Fixed pending comments on image and PDF regions in the `--hub` Web UI failing to send after a page reload.
+- Fixed Markdown links and media in the `--hub` Web UI failing to load when the file path contains spaces or non-ASCII characters.
+- Fixed first-time sign-in to Google plugins (such as Drive or Gmail) from the `--hub` Web UI skipping Google's account chooser.
+
 ## 1.6.1
 
 - Added support for loading Agent Plugins 1.1.0 plugins and their portable `hooks.json` files (previously rejected as an unsupported version), running `SessionStart`, `PreToolUse`, `PostToolUse`, and `Stop` hooks as well as `UserPromptSubmit` in local sessions (not `--remote-agent`); spec-format `hooks.json` entries are not listed in `/hooks`.
