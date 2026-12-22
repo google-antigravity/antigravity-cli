@@ -1,0 +1,213 @@
+name: Changelog Issue Bot
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - CHANGELOG.md
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version to check (e.g. 1.6.2). Defaults to latest in CHANGELOG.md.
+        required: false
+        default: ''
+        type: string
+      mode:
+        description: Action mode for matched issues.
+        required: true
+        default: dry-run
+        type: choice
+        options:
+          - dry-run
+          - soft-close
+          - close
+      bullet_filter:
+        description: Which changelog bullets to match against.
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - fixed
+      max_actions:
+        description: Override max issues modified (defaults to ISSUE_BOT_MAX_ACTIONS or 25).
+        required: false
+        default: ''
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  match:
+    name: Match open issues (read-only)
+    if: |-
+      github.repository == 'google-antigravity/antigravity-cli' &&
+      (github.event_name == 'workflow_dispatch' || vars.ISSUE_BOT_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read # Check out CHANGELOG.md and matcher script
+      issues: read # List open issues and candidate issue comments
+      id-token: write # Authenticate to GCP via Workload Identity Federation
+    outputs:
+      match_count: ${{ steps.match.outputs.match_count }}
+      version: ${{ steps.match.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Install dependencies
+        run: python3 -m pip install --no-cache-dir -r .github/scripts/issue_bot/requirements.txt
+
+      - name: Authenticate to Google Cloud (WIF)
+        if: vars.GCP_WIF_PROVIDER != ''
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          project_id: ${{ vars.GOOGLE_CLOUD_PROJECT }}
+
+      - name: Match changelog against open issues
+        id: match
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          USE_VERTEX_AI: ${{ vars.GCP_WIF_PROVIDER != '' && 'true' || 'false' }}
+          GOOGLE_CLOUD_PROJECT: ${{ vars.GOOGLE_CLOUD_PROJECT }}
+          GCP_LOCATION: ${{ vars.GCP_LOCATION || 'global' }}
+          GCP_EMBEDDING_LOCATION: ${{ vars.GCP_EMBEDDING_LOCATION || 'us-central1' }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_MODE: ${{ inputs.mode }}
+          VAR_MODE: ${{ vars.ISSUE_BOT_MODE }}
+          BULLET_FILTER: ${{ inputs.bullet_filter || 'all' }}
+          GEMINI_MODEL: ${{ vars.ISSUE_BOT_GEMINI_MODEL || 'gemini-3.8-flash' }}
+          EMBEDDING_MODEL: ${{ vars.ISSUE_BOT_EMBEDDING_MODEL || 'gemini-embedding-001' }}
+          MIN_CONFIDENCE: ${{ vars.ISSUE_BOT_MIN_CONFIDENCE || '0.90' }}
+        run: |
+          set -euo pipefail
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
+            MODE="${INPUT_MODE:-dry-run}"
+          else
+            MODE="${VAR_MODE:-dry-run}"
+          fi
+          OUT_DIR="${RUNNER_TEMP}/issue-bot-out"
+          python3 .github/scripts/issue_bot/changelog_bot.py match \
+            --repo "${REPO}" \
+            --changelog CHANGELOG.md \
+            --version "${INPUT_VERSION}" \
+            --bullet-filter "${BULLET_FILTER}" \
+            --output-dir "${OUT_DIR}" \
+            --model "${GEMINI_MODEL}" \
+            --embedding-model "${EMBEDDING_MODEL}" \
+            --gcp-location "${GCP_LOCATION}" \
+            --gcp-embedding-location "${GCP_EMBEDDING_LOCATION}" \
+            --min-confidence "${MIN_CONFIDENCE}" \
+            --mode-label "${MODE}"
+
+      - name: Upload validated match IDs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: changelog-issue-bot-matches
+          path: ${{ runner.temp }}/issue-bot-out/matches.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: changelog-issue-bot-report
+          path: |
+            ${{ runner.temp }}/issue-bot-out/report.json
+            ${{ runner.temp }}/issue-bot-out/report.md
+          if-no-files-found: ignore
+          retention-days: 30
+
+  apply:
+    name: Apply matched issues (templated)
+    needs: match
+    if: |-
+      github.repository == 'google-antigravity/antigravity-cli' &&
+      needs.match.outputs.match_count != '' &&
+      needs.match.outputs.match_count != '0' &&
+      (
+        (github.event_name == 'workflow_dispatch' && (inputs.mode == 'soft-close' || inputs.mode == 'close')) ||
+        (github.event_name == 'push' && (vars.ISSUE_BOT_MODE == 'soft-close' || vars.ISSUE_BOT_MODE == 'close'))
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # Check out CHANGELOG.md and apply script
+      issues: write # Fallback to comment, label, and close issues when BOT_APP_CLIENT_ID is unset
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Download match IDs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: changelog-issue-bot-matches
+          path: ${{ runner.temp }}/issue-bot-in
+          digest-mismatch: error
+
+      - name: Mint GitHub App token
+        id: app_token
+        if: vars.BOT_APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.BOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-issues: write
+
+      - name: Comment, label, and optionally close matched issues
+        env:
+          GITHUB_TOKEN: ${{ steps.app_token.outputs.token || secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.mode }}
+          VAR_MODE: ${{ vars.ISSUE_BOT_MODE }}
+          MIN_CONFIDENCE: ${{ vars.ISSUE_BOT_MIN_CONFIDENCE || '0.90' }}
+          MAX_ACTIONS: ${{ inputs.max_actions || vars.ISSUE_BOT_MAX_ACTIONS || '25' }}
+          STALE_DAYS: ${{ vars.ISSUE_BOT_STALE_DAYS || '7' }}
+        run: |
+          set -euo pipefail
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
+            MODE="${INPUT_MODE:-dry-run}"
+          else
+            MODE="${VAR_MODE:-dry-run}"
+          fi
+          python3 .github/scripts/issue_bot/changelog_bot.py apply \
+            --repo "${REPO}" \
+            --changelog CHANGELOG.md \
+            --matches "${RUNNER_TEMP}/issue-bot-in/matches.json" \
+            --mode "${MODE}" \
+            --min-confidence "${MIN_CONFIDENCE}" \
+            --max-actions "${MAX_ACTIONS}" \
+            --stale-days "${STALE_DAYS}"
