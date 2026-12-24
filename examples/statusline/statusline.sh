@@ -141,15 +141,38 @@ DOT="${FG_GRAY} · ${R}"
 LINE1="${S}${M}${V}"
 LINE2=" ${CTX}${DOT}${ART_FMT}${DOT}${SUB_FMT}${DOT}${BG_FMT}${DOT}${SB}"
 
-if [ "$COLS" -ge 120 ]; then
-  # Wide: single line
-  echo -e "${LINE1}${FG_GRAY}  │  ${R}${LINE2}"
-elif [ "$COLS" -ge 80 ]; then
-  # Medium: two-line layout with border
-  echo -e "${FG_GRAY}╭─${R} ${LINE1}"
-  echo -e "${FG_GRAY}╰─${R}${LINE2}"
+# Test the actual line as well as the breakpoint: model names and counters
+# vary in width. Ignore our SGR codes, count the fixed UI symbols in cells,
+# and budget a column per byte for other text (conservative for UTF-8).
+fits() {
+  local LC_ALL=C line="$1" glyph
+  line=${line//\\033\[[0-9]m/}
+  line=${line//\\033\[[0-9][0-9]m/}
+  for glyph in ● ◆ ⚙ ╱ │ ╭ ╰ ─ █ ▓ ▒ ░ ·; do
+    line=${line//"$glyph"/.}
+  done
+  line=${line//🔧/..}
+  line=${line//⏳/..}
+  [ "${#line}" -le "$COLS" ]
+}
+
+WIDE="${LINE1}${FG_GRAY}  │  ${R}${LINE2}"
+TOP="${FG_GRAY}╭─${R} ${LINE1}"
+BOTTOM="${FG_GRAY}╰─${R}${LINE2}"
+
+if [ "$COLS" -ge 120 ] && fits "$WIDE"; then
+  echo -e "$WIDE"
+elif [ "$COLS" -ge 80 ] && fits "$TOP" && fits "$BOTTOM"; then
+  echo -e "$TOP"
+  echo -e "$BOTTOM"
+elif [ "$COLS" -ge 80 ] && fits "$LINE1" && fits "${LINE2# }"; then
+  # Drop the border before omitting any fields.
+  echo -e "$LINE1"
+  echo -e "${LINE2# }"
 else
   # Narrow: compact two-line, minimal chrome
+  fits "${S}${M}" || M=""
+  fits "${CTX}${DOT}${BG_FMT}" || CTX="${FG_GRAY}ctx ${NUM_COLOR}${PCT_FMT}%${R}"
   echo -e "${S}${M}"
   echo -e "${CTX}${DOT}${BG_FMT}"
 fi
