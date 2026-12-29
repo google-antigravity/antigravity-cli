@@ -17,8 +17,12 @@ CWD=""
 if [ -n "$CWD" ]; then
   if [[ "$CWD" =~ /google/src/cloud/[^/]+/([^/]+) ]]; then
     WORKSPACE="${BASH_REMATCH[1]}"
-  else
+  elif [[ "$CWD" == */ || "$CWD" == *$'\n' ]]; then
+    # Preserve basename's handling of trailing slashes and command substitution's
+    # removal of trailing newlines.
     WORKSPACE=$(basename -- "$CWD")
+  else
+    WORKSPACE=${CWD##*/}
   fi
 else
   WORKSPACE="unknown"

@@ -59,7 +59,7 @@ NUM_COLOR="${FG_BRIGHT_WHITE}${B}"
 
 # ─── Computed Values ─────────────────────────────────────────────────────────
 # Use LC_NUMERIC=C to prevent bash printf errors in locales that use commas for decimals
-PCT_FMT=$(LC_NUMERIC=C printf "%.1f" "$USED_PCT")
+LC_NUMERIC=C printf -v PCT_FMT "%.1f" "$USED_PCT"
 PCT_INT=${USED_PCT%.*}; PCT_INT=${PCT_INT:-0}
 
 # ─── State Indicator (No background colors) ──────────────────────────────────
@@ -111,20 +111,16 @@ fi
 # Build bar with partial-fill last block
 BAR=""
 for ((i = 0; i < BAR_LEN; i++)); do
-  if [ "$i" -lt "$FILLED" ]; then
-    BAR="${BAR}█"
-  elif [ "$i" -eq "$FILLED" ]; then
-    if [ "$REMAINDER" -ge 75 ]; then
-      BAR="${BAR}▓"
-    elif [ "$REMAINDER" -ge 50 ]; then
-      BAR="${BAR}▒"
-    elif [ "$REMAINDER" -ge 25 ]; then
-      BAR="${BAR}░"
-    else
-      BAR="${BAR}·"
-    fi
+  if ((i < FILLED)); then
+    BAR+="█"
+  elif ((i > FILLED || REMAINDER < 25)); then
+    BAR+="·"
+  elif ((REMAINDER < 50)); then
+    BAR+="░"
+  elif ((REMAINDER < 75)); then
+    BAR+="▒"
   else
-    BAR="${BAR}·"
+    BAR+="▓"
   fi
 done
 
