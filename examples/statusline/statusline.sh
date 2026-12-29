@@ -58,8 +58,13 @@ NUM_COLOR="${FG_BRIGHT_WHITE}${B}"
 )"
 
 # ─── Computed Values ─────────────────────────────────────────────────────────
-# Use LC_NUMERIC=C to prevent bash printf errors in locales that use commas for decimals
-PCT_FMT=$(LC_NUMERIC=C printf "%.1f" "$USED_PCT")
+# jq emits decimal points. Bash 3.2 can ignore an inline locale assignment
+# on printf, and an inherited LC_ALL overrides LC_NUMERIC.
+format_percentage() {
+  local LC_ALL=C
+  printf -v PCT_FMT "%.1f" "$USED_PCT"
+}
+format_percentage
 PCT_INT=${USED_PCT%.*}; PCT_INT=${PCT_INT:-0}
 
 # ─── State Indicator (No background colors) ──────────────────────────────────
