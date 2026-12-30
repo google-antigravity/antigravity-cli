@@ -1,0 +1,96 @@
+name: Apply Fixed Issues
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version in CHANGELOG.md (e.g. 1.6.6).
+        required: true
+        type: string
+      changelog_sha256:
+        description: SHA-256 hex digest of the parsed CHANGELOG.md section.
+        required: true
+        type: string
+      matches:
+        description: 'JSON array of {"issue_number": int, "bullet_index": int} objects.'
+        required: true
+        type: string
+      mode:
+        description: Action mode for matched issues.
+        required: true
+        default: dry-run
+        type: choice
+        options:
+          - dry-run
+          - soft-close
+          - close
+      max_actions:
+        description: Override max issues modified (defaults to ISSUE_BOT_MAX_ACTIONS or 25).
+        required: false
+        default: ''
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  apply:
+    name: Apply fixed issues (templated)
+    if: github.repository == 'google-antigravity/antigravity-cli'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # Check out CHANGELOG.md and apply script
+      issues: write # Fallback to comment, label, and close issues when BOT_APP_CLIENT_ID is unset
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Mint GitHub App token
+        id: app_token
+        if: |-
+          vars.BOT_APP_CLIENT_ID != '' &&
+          (inputs.mode == 'soft-close' || inputs.mode == 'close')
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.BOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-issues: write
+
+      - name: Comment, label, and optionally close matched issues
+        env:
+          GITHUB_TOKEN: ${{ steps.app_token.outputs.token || secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+          CHANGELOG_SHA256: ${{ inputs.changelog_sha256 }}
+          MATCHES_JSON: ${{ inputs.matches }}
+          MODE: ${{ inputs.mode }}
+          MAX_ACTIONS: ${{ inputs.max_actions || vars.ISSUE_BOT_MAX_ACTIONS || '25' }}
+          STALE_DAYS: ${{ vars.ISSUE_BOT_STALE_DAYS || '7' }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/issue_bot/issue_bot.py apply \
+            --repo "${REPO}" \
+            --changelog CHANGELOG.md \
+            --version "${VERSION}" \
+            --changelog-sha256 "${CHANGELOG_SHA256}" \
+            --matches-env MATCHES_JSON \
+            --mode "${MODE}" \
+            --max-actions "${MAX_ACTIONS}" \
+            --stale-days "${STALE_DAYS}"

@@ -1,0 +1,99 @@
+name: Close Stale Fixed Issues
+
+on:
+  schedule:
+    - cron: '17 16 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Sweep mode.
+        required: true
+        default: dry-run
+        type: choice
+        options:
+          - dry-run
+          - close
+      stale_days:
+        description: Override days without a reply (defaults to ISSUE_BOT_STALE_DAYS or 7).
+        required: false
+        default: ''
+        type: string
+      max_actions:
+        description: Override max issues closed (defaults to ISSUE_BOT_MAX_ACTIONS or 25).
+        required: false
+        default: ''
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  sweep:
+    name: Sweep stale bot-labeled fixed issues
+    if: |-
+      github.repository == 'google-antigravity/antigravity-cli' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        vars.ISSUE_BOT_SWEEP_MODE == 'dry-run' ||
+        vars.ISSUE_BOT_SWEEP_MODE == 'close'
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # Check out sweep script
+      issues: write # Fallback to comment and close stale issues when BOT_APP_CLIENT_ID is unset
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Mint GitHub App token
+        id: app_token
+        if: |-
+          vars.BOT_APP_CLIENT_ID != '' &&
+          (
+            (github.event_name == 'workflow_dispatch' && inputs.mode == 'close') ||
+            (github.event_name == 'schedule' && vars.ISSUE_BOT_SWEEP_MODE == 'close')
+          )
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.BOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-issues: write
+
+      - name: Sweep stale fixed issues
+        env:
+          GITHUB_TOKEN: ${{ steps.app_token.outputs.token || secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.mode }}
+          VAR_MODE: ${{ vars.ISSUE_BOT_SWEEP_MODE }}
+          STALE_DAYS: ${{ inputs.stale_days || vars.ISSUE_BOT_STALE_DAYS || '7' }}
+          MAX_ACTIONS: ${{ inputs.max_actions || vars.ISSUE_BOT_MAX_ACTIONS || '25' }}
+        run: |
+          set -euo pipefail
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
+            MODE="${INPUT_MODE:-dry-run}"
+          else
+            MODE="${VAR_MODE:-dry-run}"
+          fi
+          python3 .github/scripts/issue_bot/issue_bot.py sweep \
+            --repo "${REPO}" \
+            --mode "${MODE}" \
+            --stale-days "${STALE_DAYS}" \
+            --max-actions "${MAX_ACTIONS}"
