@@ -59,6 +59,26 @@ agy
 
 ---
 
+## Orchestrator Configuration
+
+On plans that offer Orchestrator, `/model` lets you configure both the **Planner** and **Executor** roles independently, including each role's model and thinking `Effort`. Use `Tab` / `Shift+Tab` to move between the `Planner` and `Executor` choices and their effort levels.
+
+Customizations are saved automatically to `settings.json` under the `orchestrator` key by model label; roles left at their defaults are omitted:
+
+```json
+{
+  "model": "Orchestrator (Neon)",
+  "orchestrator": {
+    "planner": "Gemini 4 Neon (XHigh)",
+    "executor": "Gemini 4 Hydrogen (Medium)"
+  }
+}
+```
+
+`/effort` does not adjust Orchestrator directly, because its reasoning budgets are configured per role in `/model`.
+
+---
+
 ## Authentication
 
 The CLI authenticates via the system keyring, falling back to Google Sign-In if no active session exists.
