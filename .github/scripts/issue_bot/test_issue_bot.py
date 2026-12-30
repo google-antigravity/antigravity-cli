@@ -108,6 +108,14 @@ class ChangelogParsingTest(unittest.TestCase):
     self.assertEqual(sec.version, "1.6.1")
     self.assertEqual(len(sec.bullets), 1)
 
+  def test_stops_at_indented_next_h2_heading(self):
+    changelog = (
+        "## 1.1.5\n\n- Fixed a data race.\n\n"
+        " ## 1.1.4\n\n- Added stacked slash commands.\n"
+    )
+    sec = bot.parse_changelog_section(changelog, "1.1.5")
+    self.assertEqual(sec.bullets, ("Fixed a data race.",))
+
   def test_parses_repo_changelog(self):
     repo_changelog = pathlib.Path(__file__).resolve().parents[3] / "CHANGELOG.md"
     sec = bot.parse_changelog_section(
@@ -178,6 +186,19 @@ class IssueFilteringTest(unittest.TestCase):
     self.assertIsNone(
         bot.issue_skip_reason(
             _issue(1, body="### Antigravity CLI Version\n\n1.5.31\n"), "1.6.2"
+        )
+    )
+
+  def test_extract_template_cli_version_handles_crlf_and_long_blank_tail(self):
+    self.assertEqual(
+        bot.extract_template_cli_version(
+            "###\tAntigravity CLI Version  \r\n\r\n  agy 1.6.2  \r\n"
+        ),
+        (1, 6, 2),
+    )
+    self.assertIsNone(
+        bot.extract_template_cli_version(
+            "### Antigravity CLI Version" + "\n" * 65_000
         )
     )
 

@@ -58,7 +58,7 @@ HEADING_RE = re.compile(r"^##\s+(\d+\.\d+\.\d+)\s*$")
 ANY_H2_RE = re.compile(r"^##\s+")
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 CLI_VERSION_SECTION_RE = re.compile(
-    r"(?im)^###\s+Antigravity CLI Version\s*\n+\s*([^\n]+)"
+    r"(?im)^###[ \t]+Antigravity CLI Version[ \t]*\r?\n\s*([^\s][^\r\n]*)"
 )
 CLI_VERSION_LINE_RE = re.compile(
     r"(?i)^`?(?:(?:agy|antigravity)(?:-cli)?\s+)?(?:version\s+)?v?(\d+\.\d+\.\d+)`?$"
@@ -172,9 +172,9 @@ def parse_changelog_section(
 
   bullets: list[str] = []
   for line in lines[start_idx:]:
-    if ANY_H2_RE.match(line):
-      break
     stripped = line.strip()
+    if ANY_H2_RE.match(stripped):
+      break
     if not stripped or (
         stripped.startswith("<!--") and stripped.endswith("-->")
     ):
