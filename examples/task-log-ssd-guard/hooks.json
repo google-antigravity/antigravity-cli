@@ -1,0 +1,23 @@
+{
+	"task-log-ssd-guard": {
+		"PreToolUse": [
+			{
+				"matcher": "run_command",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "python3 ~/.gemini/config/task_log_ssd_guard.py hook",
+						"timeout": 10
+					}
+				]
+			}
+		],
+		"Stop": [
+			{
+				"type": "command",
+				"command": "python3 ~/.gemini/config/task_log_ssd_guard.py hook",
+				"timeout": 10
+			}
+		]
+	}
+}
